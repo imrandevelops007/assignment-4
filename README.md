@@ -212,5 +212,197 @@ pytest -m operational      # operational acceptance (OAT-1, OAT-2)
 pytest tests/acceptance/test_waitlist.py --gherkin-terminal-reporter -vv   # report for the product owner
 ```
 
-Tests are independent: every scenario starts its own `serve.py` with a freshly
-seeded database and an empty outbox.
+Tests are independent: every scenario starts its own `serve.py` with a freshly seeded database and an empty outbox.
+
+
+
+### Section 7(b): Evidence that the full suite passes
+
+The two strict xfails of Section 5(c) are the only tests that do not pass.
+
+```
+(.venv) PS E:\assignment-4> pytest -v
+================================== test session starts ==================================
+platform win32 -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- E:\assignment-4\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: E:\assignment-4
+configfile: pyproject.toml
+testpaths: tests
+plugins: bdd-9.0.1
+collected 30 items
+
+tests/acceptance/test_enrollment.py::test_a_student_who_meets_every_rule_is_enrolled_and_told_their_credits_and_fee[S01-SE413-3-300.00] PASSED [  3%]
+tests/acceptance/test_enrollment.py::test_a_student_who_meets_every_rule_is_enrolled_and_told_their_credits_and_fee[S14-ART101-16-1,500.00] PASSED [  6%]
+tests/acceptance/test_enrollment.py::test_a_student_who_meets_every_rule_is_enrolled_and_told_their_credits_and_fee[S14-SE413-18-1,650.00] PASSED [ 10%]
+tests/acceptance/test_enrollment.py::test_a_student_without_the_prerequisite_is_told_which_course_is_missing PASSED [ 13%]
+tests/acceptance/test_enrollment.py::test_a_course_that_would_take_a_student_past_18_credits_is_refused PASSED [ 16%]
+tests/acceptance/test_enrollment.py::test_a_student_with_more_than_15_credits_cannot_add_even_a_1credit_course PASSED [ 20%]
+tests/acceptance/test_enrollment.py::test_a_student_cannot_enroll_in_a_full_course PASSED [ 23%]
+tests/acceptance/test_enrollment.py::test_enrolling_again_in_a_course_the_student_is_already_in_changes_nothing PASSED [ 26%]
+tests/acceptance/test_operations.py::test_a_load_balancer_can_check_the_systems_health_without_credentials PASSED [ 30%]
+tests/acceptance/test_operations.py::test_restarting_the_system_loses_no_enrollment_and_no_waitlist_place PASSED [ 33%]
+tests/acceptance/test_schedule.py::test_a_student_sees_their_courses_total_credits_and_fee PASSED [ 36%]
+tests/acceptance/test_waitlist.py::test_e1_ineligible_first_student_is_skipped XFAIL [ 40%]
+tests/acceptance/test_waitlist.py::test_e2_positions_move_up XFAIL (US-4.2, ex...) [ 43%]
+tests/acceptance/test_waitlist.py::test_a_student_joins_the_waitlist_of_a_full_course_they_can_take PASSED [ 46%]
+tests/acceptance/test_waitlist.py::test_a_student_given_a_seat_from_the_waitlist_is_enrolled_as_if_they_had_enrolled_themselves PASSED [ 50%]
+tests/acceptance/test_waitlist.py::test_a_student_cannot_wait_for_a_course_that_still_has_free_seats PASSED [ 53%]
+tests/acceptance/test_waitlist.py::test_a_student_cannot_wait_for_a_course_they_cannot_take PASSED [ 56%]
+tests/acceptance/test_waitlist.py::test_a_seat_that_opens_with_nobody_waiting_simply_becomes_free PASSED [ 60%]
+tests/acceptance/test_waitlist.py::test_a_student_who_left_the_waitlist_is_not_given_a_seat PASSED [ 63%]
+tests/system/test_waitlist_system.py::test_students_join_a_full_course_waitlist_in_order PASSED [ 66%]
+tests/system/test_waitlist_system.py::test_who_may_not_join_a_waitlist[S01-SE413-409-course has open seats] PASSED [ 70%]
+tests/system/test_waitlist_system.py::test_who_may_not_join_a_waitlist[S01-SE499-409-already enrolled] PASSED [ 73%]
+tests/system/test_waitlist_system.py::test_who_may_not_join_a_waitlist[S13-SE499-422-prerequisite CIS350 not completed] PASSED [ 76%]
+tests/system/test_waitlist_system.py::test_who_may_not_join_a_waitlist[S99-SE499-404-unknown student: S99] PASSED [ 80%]
+tests/system/test_waitlist_system.py::test_joining_the_same_waitlist_twice_is_refused PASSED [ 83%]
+tests/system/test_waitlist_system.py::test_a_freed_seat_goes_to_the_first_student_waiting PASSED [ 86%]
+tests/system/test_waitlist_system.py::test_an_ineligible_first_student_is_rejected_and_removed PASSED [ 90%]
+tests/system/test_waitlist_system.py::test_the_schedule_shows_waitlist_positions PASSED [ 93%]
+tests/system/test_waitlist_system.py::test_a_student_can_leave_a_waitlist PASSED   [ 96%]
+tests/system/test_waitlist_system.py::test_withdrawing_removes_only_that_student PASSED [100%]
+
+============================ 28 passed, 2 xfailed in 44.53s =============================
+```
+
+The Gherkin report for the product owner:
+
+```
+(.venv) PS E:\assignment-4> pytest tests/acceptance/test_waitlist.py --gherkin-terminal-reporter -vv
+================================== test session starts ==================================
+platform win32 -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- E:\assignment-4\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: E:\assignment-4
+configfile: pyproject.toml
+plugins: bdd-9.0.1
+collected 8 items
+
+Feature: Waitlist for a full course
+    Scenario: A waiting student who can no longer take the course is skipped
+        Given the students and courses in SPEC.md
+        And S01, S02 and S03 are enrolled in SE499
+        Given S04 and S05 join the SE499 waitlist
+        And S04 has enrolled in MTH201, HIS105, PHY230 and CHM110
+        When S01 withdraws from SE499
+        Then S04 receives a rejection for SE499 saying "credit limit exceeded"
+        And S04 is not enrolled in SE499
+        And S04 is on no waitlist
+        And S05 is enrolled in SE499
+        And S05 receives a confirmation for SE499 of $300.00
+        And S05 is on no waitlist
+        And SE499 has 3 of 3 seats taken
+    XFAIL
+
+Feature: Waitlist for a full course
+    Scenario: Waiting students move up when the student ahead of them gets a seat
+        Given the students and courses in SPEC.md
+        And S01, S02 and S03 are enrolled in SE499
+        Given S04, S05 and S06 join the SE499 waitlist
+        When S01 withdraws from SE499
+        Then S04 is enrolled in SE499
+        And S05 is number 1 on the SE499 waitlist
+        And S06 is number 2 on the SE499 waitlist
+        When S07 joins the SE499 waitlist
+        Then they are told they are number 3 on the waitlist
+        And S07 receives a message that they are number 3 on the SE499 waitlist
+    XFAIL
+
+Feature: Waitlist for a full course
+    Scenario: A student joins the waitlist of a full course they can take
+        Given the students and courses in SPEC.md
+        And S01, S02 and S03 are enrolled in SE499
+        When S04 joins the SE499 waitlist
+        Then they are told they are number 1 on the waitlist
+        And S04 receives a message that they are number 1 on the SE499 waitlist
+        And S04 is number 1 on the SE499 waitlist
+        And S04 is not enrolled in SE499
+        And SE499 has 3 of 3 seats taken
+    PASSED
+
+Feature: Waitlist for a full course
+    Scenario: A student given a seat from the waitlist is enrolled as if they had enrolled themselves
+        Given the students and courses in SPEC.md
+        And S01, S02 and S03 are enrolled in SE499
+        Given S04 joins the SE499 waitlist
+        When S01 withdraws from SE499
+        Then S04 is enrolled in SE499
+        And S04 receives a confirmation for SE499 of $300.00
+        And S04 has 3 credits and a fee of $300.00
+        And S04 is on no waitlist
+        And SE499 has 3 of 3 seats taken
+    PASSED
+
+Feature: Waitlist for a full course
+    Scenario: A student cannot wait for a course that still has free seats
+        Given the students and courses in SPEC.md
+        And S01, S02 and S03 are enrolled in SE499
+        When S01 tries to join the SE413 waitlist
+        Then they are told "course has open seats"
+        And S01 is on no waitlist
+        And S01 receives nothing
+    PASSED
+
+Feature: Waitlist for a full course
+    Scenario: A student cannot wait for a course they cannot take
+        Given the students and courses in SPEC.md
+        And S01, S02 and S03 are enrolled in SE499
+        When S13 tries to join the SE499 waitlist
+        Then they are told "prerequisite CIS350 not completed"
+        And S13 receives a rejection for SE499 saying "prerequisite CIS350 not completed"
+        And S13 is on no waitlist
+    PASSED
+
+Feature: Waitlist for a full course
+    Scenario: A seat that opens with nobody waiting simply becomes free
+        Given the students and courses in SPEC.md
+        And S01, S02 and S03 are enrolled in SE499
+        When S01 withdraws from SE499
+        Then SE499 has 2 of 3 seats taken
+        And S01 is not enrolled in SE499
+        And S02 and S03 are enrolled in SE499
+    PASSED
+
+Feature: Waitlist for a full course
+    Scenario: A student who left the waitlist is not given a seat
+        Given the students and courses in SPEC.md
+        And S01, S02 and S03 are enrolled in SE499
+        Given S04 and S05 join the SE499 waitlist
+        And S04 has left the SE499 waitlist
+        When S01 withdraws from SE499
+        Then S05 is enrolled in SE499
+        And S05 receives a confirmation for SE499 of $300.00
+        And S04 is not enrolled in SE499
+        And S04 is on no waitlist
+        And S04 receives nothing
+    PASSED
+
+============================= 6 passed, 2 xfailed in 12.58s =============================
+```
+
+---
+
+## AI Declaration
+
+I used an AI assistant (Claude, by Anthropic) throughout this assignment as a
+step-by-step guide.
+
+**How I used AI:**
+- To read the assignment handout and the starter code, and to explain the
+  concepts involved (specification by example, Gherkin, pytest-bdd step
+  matching, strict xfail, and verification vs. validation).
+- To draft the US-1 examples table in `specs/user_stories.md`, the four step
+  definitions in `tests/acceptance/conftest.py`, the three feature files
+  (`enrollment.feature`, `waitlist.feature`, `operations.feature`), the
+  `@scenario` / xfail bindings in `test_waitlist.py`, and the text of this README.
+- To help identify why examples E1 and E2 fail, by tracing the code
+  (`service.py`, `repository.py`) and the developer's system tests.
+
+**My own work:**
+- I set up the repository, the virtual environment, and the starter project,
+  and ran the system by hand (Section 3).
+- I added every file and change to the project myself in VS Code, ran every
+  test locally on my own machine after each step, checked the results
+  (including seeing E1 and E2 fail before marking them as xfail), and made
+  each commit and push.
+- I reviewed the examples, scenarios, step definitions, and README answers, and
+  I am able to explain each of them in my own words.
