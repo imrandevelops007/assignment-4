@@ -260,3 +260,37 @@ def reports_healthy(health):
 # schedule_of(), notifications_to(), dollars(). Add any other step your
 # scenarios need here too. Constrain every parameter that is not the last
 # thing on its line ({student:w}, {count:d}, ...).
+
+
+
+@then(parsers.parse('they are told "{message}"'))
+def they_are_told(context, message):
+    """The last When step was refused (4xx) and the student is told why."""
+    response = context["response"]
+    assert 400 <= response.status_code < 500
+    assert response.json() == {"error": message}
+
+
+@then(parsers.parse("{student:w} is number {position:d} on the {course:w} waitlist"))
+def is_number_on_waitlist(system, student, position, course):
+    """The student's schedule lists the course among their waitlists, at that position."""
+    waitlisted = {w["code"]: w["position"] for w in schedule_of(system, student)["waitlisted"]}
+    assert waitlisted.get(course) == position
+
+
+@then(parsers.parse("{student:w} receives a confirmation for {course:w} of ${fee}"))
+def receives_confirmation(context, system, student, course, fee):
+    """Since the last When step, exactly one confirmation for that course and fee."""
+    sent = notifications_to(system, student, context.get("sent_before", 0))
+    confirmations = [n for n in sent if n["type"] == "confirmation"]
+    assert len(confirmations) == 1
+    assert confirmations[0]["course_code"] == course
+    assert Decimal(str(confirmations[0]["fee"])) == dollars(fee)
+
+
+@then(parsers.parse('{student:w} receives a rejection for {course:w} saying "{reason}"'))
+def receives_rejection(context, system, student, course, reason):
+    """Since the last When step, a rejection for that course with that reason."""
+    sent = notifications_to(system, student, context.get("sent_before", 0))
+    assert {"type": "rejection", "student_id": student, "course_code": course,
+            "reason": reason} in sent
