@@ -25,7 +25,19 @@ take it this semester.
 | **US-1.5** | If every seat is taken, I am told the course is full, I am not enrolled, and I receive a rejection. |
 | **US-1.6** | If I try to enroll in a course I am already in, I am told so, and nothing changes. |
 
-*Examples:* to be written by you (Assignment 4, Section 4).
+*Examples* (seed data from `SPEC.md`; ⋆ = an example that could split the room):
+
+| # | Criterion | Example | Outcome: what the student is told, receives, and sees |
+|---|---|---|---|
+| X1 | US-1.1 | S01 (completed CIS350, no courses yet) enrolls in SE413 (3 credits, needs CIS350). | S01 is enrolled and told 3 total credits and a semester fee of $300.00. |
+| X2 | US-1.2 | Same as X1. | S01 receives a confirmation of $300.00; S01's schedule shows SE413, 3 credits, $300.00. |
+| X3 | US-1.3 | S13 (completed nothing) enrolls in SE413. | S13 is told "prerequisite CIS350 not completed", receives a rejection saying so, and is not enrolled; S13's schedule shows 0 credits and $0.00; SE413 still has 0 of 30 seats taken. |
+| X4 ⋆ | US-1.4 | S14 (exactly 15 credits) enrolls in ART101 (1 credit). | S14 **is** enrolled: told 16 credits and $1,500.00, receives a confirmation of $1,500.00. ⋆ Someone might read "more than 15" as "15 or more" and refuse; and the fee is $1,200 + 4 × $75 = $1,500.00, not 16 × $100 = $1,600.00. |
+| X5 ⋆ | US-1.4 | S14 (15 credits) enrolls in SE413 (3 credits). | S14 **is** enrolled: told 18 credits and $1,650.00 ($1,200 + 6 × $75), receives a confirmation of $1,650.00. ⋆ 18 is the limit itself; someone might expect "up to 18" to exclude 18. |
+| X6 | US-1.4 | S14 (15 credits) enrolls in CHM110 (4 credits). | 15 + 4 = 19 is over 18: S14 is told "credit limit exceeded", receives a rejection saying so, is not enrolled, and still has 15 credits and $1,425.00. |
+| X7 ⋆ | US-1.4 | S01 has 16 credits (MTH201, HIS105, PHY230, CHM110) and enrolls in ART101 (1 credit). | S01 is told "credit limit exceeded" and receives a rejection, **even though 17 is under 18**: with more than 15 credits no course can be added. S01 still has 16 credits and $1,500.00. ⋆ Someone checking only the 18-credit limit would expect S01 to be enrolled. |
+| X8 | US-1.5 | S01 holds ART101's only seat; S02 enrolls in ART101. | S02 is told "course is full", receives a rejection saying "course is full", and is not enrolled; S01 is still enrolled; ART101 has 1 of 1 seats taken. |
+| X9 | US-1.6 | S01 is enrolled in SE413 and enrolls in SE413 again. | S01 is told "already enrolled", receives nothing, still has 3 credits and $300.00; SE413 still has 1 of 30 seats taken. |
 
 ---
 
